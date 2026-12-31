@@ -30,7 +30,7 @@ img,video,svg,iframe{display:block;max-width:100%}img,video{height:auto}button,i
 @media (hover:hover) and (pointer:fine){.btn:hover::before{transform:none;border-radius:0}.btn:hover .btn-txt>span{transform:translateY(-105%)}.btn:hover .btn-txt>span+span{transform:none}.btn:hover .seta{transform:translateX(5px)}.btn:not(.claro,.menta):hover{color:var(--fundo)}.link:hover{text-decoration-color:var(--agua)}}
 
 /* menu em cápsula */
-.topo{position:fixed;z-index:50;inset:14px 0 auto;padding-inline:14px;pointer-events:none;transition:transform 420ms var(--ease-out)}.topo.some{transform:translateY(-120px)}
+.topo{position:fixed;z-index:50;inset:14px 0 auto;padding-inline:14px;pointer-events:none;}
 .menu{pointer-events:auto;display:flex;align-items:center;gap:26px;width:fit-content;max-width:100%;margin-inline:auto;padding:9px 9px 9px 26px;border-radius:999px;background:#fff;box-shadow:0 14px 44px -18px rgba(18,50,46,.5)}
 .logo img{width:172px}.topo nav ul{display:flex;gap:4px}.topo nav a{display:block;padding:11px 14px;border-radius:999px;font-size:15px;font-weight:600;text-decoration:none;color:var(--escuro);transition:background-color 200ms ease}
 @media (hover:hover){.topo nav a:hover{background:var(--claro)}}.hamb{display:none}@media (max-width:360px){.btn{padding-inline:16px;font-size:14px;gap:8px}}
@@ -158,4 +158,5 @@ img,video,svg,iframe{display:block;max-width:100%}img,video{height:auto}button,i
 .visita{padding-block:var(--sec)}.visita-grade{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,110px);align-items:end}.visita h2{font-size:clamp(40px,5vw,80px)}.visita-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:30px}.visita .u-horas{font:700 clamp(21px,2.1vw,32px)/1.2 var(--titulo);letter-spacing:-.03em;color:var(--escuro);gap:10px}.visita .u-horas div{padding:18px 26px;border:0;border-radius:999px;background:var(--claro)}.visita .u-horas .hoje{background:var(--escuro);color:#fff}
 .legal-pagina{padding-block:160px var(--sec)}.legal-pagina h1{font-size:clamp(40px,6vw,90px);margin-bottom:20px}.texto{max-width:44em;margin-top:44px;display:grid;gap:16px}.texto h2{font-size:28px;margin-top:22px}.texto ul{list-style:disc;padding-left:1.2em}.junto{white-space:nowrap}
 @media (max-width:899px){.dentro-grade{grid-template-columns:1fr;padding-block:112px 44px;min-height:0}.dentro-texto h1{font-size:min(10.6vw,72px)}.dentro-foto{height:62svh;max-height:520px}.dentro-mapa{height:340px}.visita-grade{grid-template-columns:1fr}.visita .u-horas div{padding:16px 22px}}
+.parada .camera{height:auto}.parada .camera-tela{position:relative}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}::view-transition-group(*){animation:none}.palco .s-gota{opacity:0}.palco .s-seringa{transform:translate(226px,-20px) scale(.74)}.palco .s-frasco{transform:translate(200px,712px)}}
