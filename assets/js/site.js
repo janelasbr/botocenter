@@ -3,8 +3,7 @@
   "use strict";
 
   // ===== CONFIGURAÇÃO =====
-  var WHATSAPP = "5585996643522"; // só dígitos, com 55 + DDD. Provisório.
-  var LEAD_ENDPOINT = "https://script.google.com/macros/s/AKfycbzU4tBeCc1l-3qTYRnmYs2fqvLyYZggWnATH2oCJYHHnR1YtwKqpZML-gaTaGfJQVRzaQ/exec"; // Google Apps Script. Vazio = não grava o contato.
+  var WHATSAPP = "5585921874744"; // só dígitos, com 55 + DDD
   // =============================================
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -117,29 +116,15 @@
   janela.addEventListener("click", function (e) { if (e.target === janela) { var r = janela.getBoundingClientRect(); if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) janela.close(); } });
 
   // ---------- Formulário ----------
-  // Guarda o contato na planilha sem atrasar o WhatsApp. Se a rede falhar, tenta mais uma vez; o id evita linha repetida.
-  function gravar(d, segunda) {
-    if (!LEAD_ENDPOINT) return;
-    fetch(LEAD_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) })
-      .catch(function () { if (!segunda) setTimeout(function () { gravar(d, true); }, 4000); });
-  }
   $$("form.form-agendar").forEach(function (form) {
     $(".regiao-escolhida button", form).addEventListener("click", function () { regiaoNoForm(form, ""); form.nome.focus(); });
-    form.telefone.addEventListener("input", function () {
-      var d = form.telefone.value.replace(/\D/g, "").slice(0, 11), r = d;
-      if (d.length > 2) r = "(" + d.slice(0, 2) + ") " + d.slice(2);
-      if (d.length > 7) r = "(" + d.slice(0, 2) + ") " + d.slice(2, d.length === 11 ? 7 : 6) + "-" + d.slice(d.length === 11 ? 7 : 6);
-      form.telefone.value = r;
-    });
     function erro(campo, texto) {
       var p = document.getElementById(campo.getAttribute("aria-describedby"));
       p.hidden = !texto; p.textContent = texto || ""; campo.setAttribute("aria-invalid", texto ? "true" : "false");
     }
     var regras = [
       [form.nome, function () { return form.nome.value.trim().length < 2 && "Escreva o seu nome."; }],
-      [form.telefone, function () { return form.telefone.value.replace(/\D/g, "").length < 10 && "Escreva o número com DDD, por exemplo (85) 99999-9999."; }],
-      [form.unidade, function () { return !form.unidade.value && "Escolha uma unidade ou “Tanto faz”."; }],
-      [form.consentimento, function () { return !form.consentimento.checked && "Marque a autorização para continuarmos no WhatsApp."; }]
+      [form.unidade, function () { return !form.unidade.value && "Escolha uma unidade ou “Tanto faz”."; }]
     ];
     regras.forEach(function (r) { ["input", "change"].forEach(function (ev) { r[0].addEventListener(ev, function () { if (r[0].getAttribute("aria-invalid") === "true" && !r[1]()) erro(r[0], ""); }); }); });
     form.addEventListener("submit", function (e) {
@@ -149,8 +134,7 @@
       regras.forEach(function (r) { var t = r[1](); erro(r[0], t); if (t && !primeiro) primeiro = r[0]; });
       if (primeiro) { primeiro.focus(); return; }
       var marcada = form.querySelector("[name=experiencia]:checked");
-      var d = { nome: form.nome.value.trim(), telefone: form.telefone.value.replace(/\D/g, ""), unidade: form.unidade.value, procedimento: form.procedimento.value, regiao: form.regiao.value, experiencia: marcada ? marcada.value : "", pagina: location.pathname, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
-      gravar(d);
+      var d = { nome: form.nome.value.trim(), unidade: form.unidade.value, procedimento: form.procedimento.value, regiao: form.regiao.value, experiencia: marcada ? marcada.value : "" };
       if (window.gtag) window.gtag("event", "generate_lead", { unidade: d.unidade, procedimento: d.procedimento, regiao: d.regiao });
       var temProc = d.procedimento && d.procedimento !== "Ainda não sei";
       var msg = "Olá! Vim pelo site. Sou " + d.nome + " e quero agendar minha avaliação gratuita" + (d.unidade !== "Tanto faz" ? " na unidade " + d.unidade : "") + "." +
@@ -172,6 +156,9 @@
     barra.classList.toggle("some", vistos.size > 0);
   });
   $$(".heroi-pe .btn, .dentro-texto .btn, .form-area, .camera, .cena").forEach(function (e) { io.observe(e); });
+  // no celular o botão flutuante não fica em cima do "Continuar no WhatsApp"
+  var zapf = $(".zap"), envio = $(".form-area .btn-cheio");
+  if (envio) new IntersectionObserver(function (es) { zapf.classList.toggle("some", es[es.length - 1].isIntersecting); }).observe(envio);
   function perto(alvo, margem, fn) { if (!alvo) return; var o = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { o.disconnect(); fn(); } }, { rootMargin: margem }); o.observe(alvo); }
   perto($(".insta"), "600px", function () { var s = document.createElement("script"); s.async = true; s.src = "https://www.instagram.com/embed.js"; document.body.appendChild(s); });
   $$("video").forEach(function (v) { // vídeo só toca na tela; com movimento reduzido fica a foto
