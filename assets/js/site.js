@@ -292,13 +292,15 @@
   function camera() {
     var c = $(".camera"); if (!c) return;
     var foto = $(".camera-foto", c), tela = $(".camera-tela", c), ps = $$(".passo", c), fichas = $$(".ficha", c), fila = $(".fichas", c), focos = $$(".foco", c), atual = 0, n = ps.length, W, H, FW, FH;
-    var cam = ps.map(function (p) { return { x: +p.dataset.x / 100, y: +p.dataset.y / 100, z: +p.dataset.zoom }; });
+    var cam = ps.map(function (p) { return { x: +p.dataset.x / 100, y: +p.dataset.y / 100, z: +p.dataset.zoom, par: p.dataset.par === "1" }; });
     function medir() { W = tela.clientWidth; H = tela.clientHeight; FW = Math.max(W, H * 1.5); FH = FW / 1.5; foto.style.width = FW + "px"; foto.style.height = FH + "px"; }
     function mirar(p) {
       var f = p * (n - 1), i = Math.min(n - 2, Math.floor(f)), k = suave(.28, .72, f - i), a = cam[i], b = cam[i + 1], cel = W < 900;
-      var z = a.z + (b.z - a.z) * k - Math.sin(k * Math.PI) * .1; if (cel) z = 1 + (z - 1) * .55;
+      // no celular a foto aproxima menos (menos ainda em área dos dois lados) e pode subir além da borda, para a área ficar acima do texto
+      var zc = function (q) { return cel ? 1 + (q.z - 1) * (q.par ? .25 : .55) : q.z; };
+      var z = Math.max(1, zc(a) + (zc(b) - zc(a)) * k - Math.sin(k * Math.PI) * (cel ? .05 : .1));
       var x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
-      var tx = lim(W - FW * z, 0, W * (cel ? .5 : .66) - x * FW * z), ty = lim(H - FH * z, 0, H * (cel ? .31 : .5) - y * FH * z);
+      var tx = lim(W - FW * z, 0, W * (cel ? .5 : .66) - x * FW * z), ty = lim(H * (cel ? .72 : 1) - FH * z, 0, H * (cel ? .31 : .5) - y * FH * z);
       foto.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0) scale(" + z.toFixed(4) + ")";
       var novo = Math.round(f); if (novo !== atual) mudar(novo);
     }
