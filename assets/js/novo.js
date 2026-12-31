@@ -4,7 +4,7 @@
 
   // ===== CONFIGURAÇÃO =====
   var WHATSAPP = "5585996643522"; // só dígitos, com 55 + DDD. Provisório.
-  var LEAD_ENDPOINT = "";         // URL do Google Apps Script. Vazio = não grava o contato.
+  var LEAD_ENDPOINT = "https://script.google.com/macros/s/AKfycbzU4tBeCc1l-3qTYRnmYs2fqvLyYZggWnATH2oCJYHHnR1YtwKqpZML-gaTaGfJQVRzaQ/exec"; // Google Apps Script. Vazio = não grava o contato.
   // =============================================
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -145,6 +145,12 @@
   janela.addEventListener("click", function (e) { if (e.target === janela) { var r = janela.getBoundingClientRect(); if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) janela.close(); } });
 
   // ---------- Formulário ----------
+  // Guarda o contato na planilha sem atrasar o WhatsApp. Se a rede falhar, tenta mais uma vez; o id evita linha repetida.
+  function gravar(d, segunda) {
+    if (!LEAD_ENDPOINT) return;
+    fetch(LEAD_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) })
+      .catch(function () { if (!segunda) setTimeout(function () { gravar(d, true); }, 4000); });
+  }
   $$("form.form-agendar").forEach(function (form) {
     $(".regiao-escolhida button", form).addEventListener("click", function () { regiaoNoForm(form, ""); form.nome.focus(); });
     form.telefone.addEventListener("input", function () {
@@ -171,8 +177,8 @@
       regras.forEach(function (r) { var t = r[1](); erro(r[0], t); if (t && !primeiro) primeiro = r[0]; });
       if (primeiro) { primeiro.focus(); return; }
       var marcada = form.querySelector("[name=experiencia]:checked");
-      var d = { nome: form.nome.value.trim(), telefone: form.telefone.value.replace(/\D/g, ""), unidade: form.unidade.value, procedimento: form.procedimento.value, regiao: form.regiao.value, experiencia: marcada ? marcada.value : "", pagina: location.pathname, data: new Date().toISOString() };
-      if (LEAD_ENDPOINT) { try { fetch(LEAD_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) }); } catch (x) {} }
+      var d = { nome: form.nome.value.trim(), telefone: form.telefone.value.replace(/\D/g, ""), unidade: form.unidade.value, procedimento: form.procedimento.value, regiao: form.regiao.value, experiencia: marcada ? marcada.value : "", pagina: location.pathname, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+      gravar(d);
       if (window.gtag) window.gtag("event", "generate_lead", { unidade: d.unidade, procedimento: d.procedimento, regiao: d.regiao });
       var temProc = d.procedimento && d.procedimento !== "Ainda não sei";
       var msg = "Olá! Vim pelo site. Sou " + d.nome + " e quero agendar minha avaliação gratuita" + (d.unidade !== "Tanto faz" ? " na unidade " + d.unidade : "") + "." +
