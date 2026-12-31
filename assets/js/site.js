@@ -161,10 +161,25 @@
   if (envio) new IntersectionObserver(function (es) { zapf.classList.toggle("some", es[es.length - 1].isIntersecting); }).observe(envio);
   function perto(alvo, margem, fn) { if (!alvo) return; var o = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { o.disconnect(); fn(); } }, { rootMargin: margem }); o.observe(alvo); }
   perto($(".insta"), "600px", function () { var s = document.createElement("script"); s.async = true; s.src = "https://www.instagram.com/embed.js"; document.body.appendChild(s); });
+  // iPhone em Modo de Pouca Energia recusa vídeo automático e põe um botão de play. O Safari toca o mesmo
+  // arquivo dentro de uma <img>, sem botão; e no primeiro toque na página o vídeo de verdade volta.
+  function semPlay(v) {
+    if (v.dataset.bloqueado) return;
+    v.dataset.bloqueado = "1";
+    var fonte = v.getAttribute("src") || $$("source", v).filter(function (s) { return !s.media || matchMedia(s.media).matches; }).map(function (s) { return s.getAttribute("src"); })[0];
+    var img = new Image(); img.alt = ""; img.setAttribute("aria-hidden", "true");
+    img.onload = function () { if (v.dataset.bloqueado) { v.style.display = "none"; v.parentNode.insertBefore(img, v); } };
+    img.src = fonte; // em navegador que não toca vídeo como imagem, o onload não vem e fica a foto do vídeo
+    function tentar() {
+      var p = v.play(); if (!p) return;
+      p.then(function () { delete v.dataset.bloqueado; v.style.display = ""; img.remove(); removeEventListener("touchend", tentar); removeEventListener("click", tentar); }, function () {});
+    }
+    addEventListener("touchend", tentar, { passive: true }); addEventListener("click", tentar);
+  }
   $$("video").forEach(function (v) { // vídeo só toca na tela; com movimento reduzido fica a foto
     if (!MOV) { v.removeAttribute("autoplay"); v.pause(); return; }
     new IntersectionObserver(function (es) {
-      if (es[es.length - 1].isIntersecting) { if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } var p = v.play(); if (p) p.catch(function () {}); } else v.pause();
+      if (es[es.length - 1].isIntersecting) { if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } var p = v.play(); if (p) p.catch(function (erro) { if (erro.name === "NotAllowedError") semPlay(v); }); } else v.pause();
     }, { rootMargin: "120px" }).observe(v);
   });
 
