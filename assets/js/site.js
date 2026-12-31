@@ -168,8 +168,38 @@
     }, { rootMargin: "120px" }).observe(v);
   });
 
+  // ---------- Rosto sem animação ----------
+  // Com "Reduzir Movimento" ligado no celular (ou se a animação não carregar), a rolagem não passeia pelo rosto,
+  // mas o toque numa região tem que levar até ela do mesmo jeito: a troca é na hora.
+  function enquadrar(foto, W, H, FW, FH, z, x, y) {
+    var cel = W < 900, entre = function (min, max, v) { return Math.min(max, Math.max(min, v)); };
+    var tx = entre(W - FW * z, 0, W * (cel ? .5 : .66) - x * FW * z), ty = entre(H * (cel ? .72 : 1) - FH * z, 0, H * (cel ? .31 : .5) - y * FH * z);
+    foto.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0) scale(" + z.toFixed(4) + ")";
+  }
+  // no celular a foto aproxima menos (menos ainda em área dos dois lados)
+  function zoomDe(z, par, cel) { return cel ? 1 + (z - 1) * (par ? .25 : .55) : z; }
+  function cameraParada() {
+    var c = $(".camera"); if (!c) return;
+    var w = document.createElement("div"); w.className = "mov parada"; c.parentNode.insertBefore(w, c); w.appendChild(c);
+    var foto = $(".camera-foto", c), tela = $(".camera-tela", c), ps = $$(".passo", c), fichas = $$(".ficha", c), fila = $(".fichas", c), focos = $$(".foco", c), atual = 0;
+    var intro = $(".grande", ps[0]); intro.textContent = intro.textContent.replace("Role a página ou toque", "Toque");
+    function mostrar(i) {
+      atual = i;
+      var p = ps[i], W = tela.clientWidth, H = tela.clientHeight, FW = Math.max(W, H * 1.5), FH = FW / 1.5;
+      foto.style.width = FW + "px"; foto.style.height = FH + "px";
+      enquadrar(foto, W, H, FW, FH, Math.max(1, zoomDe(+p.dataset.zoom, p.dataset.par === "1", W < 900)), p.dataset.x / 100, p.dataset.y / 100);
+      ps.forEach(function (q, j) { q.classList.toggle("ativo", j === i); q.inert = j !== i; });
+      focos.forEach(function (o) { o.classList.toggle("ativo", +o.dataset.passo === i); });
+      fichas.forEach(function (b, j) { b.setAttribute("aria-current", j + 1 === i ? "true" : "false"); });
+      var b = fichas[i - 1]; if (b) fila.scrollLeft = b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;
+    }
+    fichas.forEach(function (b) { b.addEventListener("click", function () { scrollTo({ top: c.getBoundingClientRect().top + scrollY, behavior: "instant" }); mostrar(+b.dataset.ir); }); });
+    addEventListener("resize", function () { mostrar(atual); });
+    mostrar(0);
+  }
+
   // ==================== MOVIMENTO ====================
-  if (!MOV) return;
+  if (!MOV) { cameraParada(); return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
   ScrollTrigger.config({ ignoreMobileResize: true });
   gsap.defaults({ ease: "power3.out" });
@@ -297,11 +327,10 @@
     function mirar(p) {
       var f = p * (n - 1), i = Math.min(n - 2, Math.floor(f)), k = suave(.28, .72, f - i), a = cam[i], b = cam[i + 1], cel = W < 900;
       // no celular a foto aproxima menos (menos ainda em área dos dois lados) e pode subir além da borda, para a área ficar acima do texto
-      var zc = function (q) { return cel ? 1 + (q.z - 1) * (q.par ? .25 : .55) : q.z; };
+      var zc = function (q) { return zoomDe(q.z, q.par, cel); };
       var z = Math.max(1, zc(a) + (zc(b) - zc(a)) * k - Math.sin(k * Math.PI) * (cel ? .05 : .1));
       var x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
-      var tx = lim(W - FW * z, 0, W * (cel ? .5 : .66) - x * FW * z), ty = lim(H * (cel ? .72 : 1) - FH * z, 0, H * (cel ? .31 : .5) - y * FH * z);
-      foto.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0) scale(" + z.toFixed(4) + ")";
+      enquadrar(foto, W, H, FW, FH, z, x, y);
       var novo = Math.round(f); if (novo !== atual) mudar(novo);
     }
     function mudar(i) {
@@ -393,13 +422,11 @@
       addEventListener("scroll", function () { if (px >= 0) olhar(document.elementFromPoint(px, py)); }, { passive: true }); // a página anda e o mouse fica parado
       document.addEventListener("pointerleave", function () { olhar(null); });
     }
-    var emb = $(".p-embolo"), liq = $(".p-liquido"), topo = $(".topo"), pr = $(".progresso"), antes = 0;
+    var emb = $(".p-embolo"), liq = $(".p-liquido"), pr = $(".progresso");
     ScrollTrigger.create({ start: 0, end: "max", onUpdate: function (q) {
       var p = q.progress, y = scrollY; emb.setAttribute("transform", "translate(0 " + (21 - 146 * p) + ")"); liq.setAttribute("y", 175 - 146 * p); liq.setAttribute("height", 146 * p);
       pr.classList.toggle("ver", y > innerHeight * .8);
-      if (Math.abs(y - antes) > 6) { topo.classList.toggle("some", y > antes && y > innerHeight * .6 && !nav.classList.contains("aberto")); antes = y; }
     } });
-    topo.addEventListener("focusin", function () { topo.classList.remove("some"); });
   }
 
   // a foto do cartão vira a foto da página do procedimento (navegadores com transição entre páginas)
